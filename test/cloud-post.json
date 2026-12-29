@@ -1,0 +1,44 @@
+{
+  "steps": [
+    {
+      "id": "trial",
+      "name": "独立点按试飞，试飞文案更新",
+      "scene": "feed",
+      "canvas_point": { "x": 0.5, "y": 0.46 },
+      "gesture": { "type": "tap" },
+      "expect": { "region_change": { "x": 0.454, "y": 0.509, "width": 0.092, "height": 0.034, "min_fraction": 0.08 } }
+    },
+    {
+      "id": "enter",
+      "name": "开始投递进入正式航线",
+      "scene": "feed",
+      "canvas_point": { "x": 0.5, "y": 0.796 },
+      "gesture": { "type": "tap" },
+      "expect": { "scene": "detail" }
+    },
+    {
+      "id": "landing",
+      "name": "按下一次后不补拍，落地显示结算信封",
+      "scene": "detail",
+      "canvas_point": { "x": 0.5, "y": 0.53 },
+      "gesture": { "type": "hold", "duration_ms": 2100 },
+      "expect": { "region_change": { "x": 0.47, "y": 0.3, "width": 0.06, "height": 0.064, "min_fraction": 0.32 } }
+    },
+    {
+      "id": "retry",
+      "name": "点再飞一次，退出结算并重新起飞",
+      "scene": "detail",
+      "canvas_point": { "x": 0.5, "y": 0.705 },
+      "gesture": { "type": "tap" },
+      "expect": { "region_change": { "x": 0.47, "y": 0.3, "width": 0.06, "height": 0.064, "min_fraction": 0.32 } }
+    },
+    {
+      "id": "resume",
+      "name": "返回推荐流后重新进入航线",
+      "scene": "feed-return",
+      "canvas_point": { "x": 0.5, "y": 0.796 },
+      "gesture": { "type": "tap" },
+      "expect": { "scene": "detail" }
+    }
+  ]
+}
