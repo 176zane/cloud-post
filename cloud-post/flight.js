@@ -1,4 +1,4 @@
-// 所有距离使用 720 × 1560 设计坐标。围巾和翼尖只做装饰，碰撞圆收在躯干内。
+// 所有距离使用 720 × 1560 设计坐标。机臂、旋翼和货箱只做装饰，碰撞圆收在机身内。
 export const BIRD_X = 208;
 export const RADIUS = 34;
 export const HALF_GATE = 66;
@@ -22,7 +22,7 @@ export function createFlight() {
 export function flap(f) {
   if (f.phase === 'over') Object.assign(f, createFlight());
   f.phase = 'flying';
-  // 重置而非叠加上升速度，避免快速点按积累过大的冲量。
+  // 重置而非叠加上升速度，避免快速点按积累过大的冲量（推进器脉冲）。
   f.vy = -514;
 }
 
@@ -59,7 +59,7 @@ export function advance(f, elapsed, random = Math.random) {
         f.score++;
       }
     }
-    // 只保留屏幕附近几扇风门。限制相邻落差，确保高速下仍有可行航线。
+    // 只保留屏幕附近几道光门。限制相邻落差，确保高速下仍有可行航线。
     if (f.gates[0].x < -300) f.gates.shift();
     const last = f.gates[f.gates.length - 1];
     if (last.x < 600) {

@@ -1,23 +1,24 @@
 /// <reference path="./.dy/dy.d.ts" />
-// 云朵邮差：双场景 Canvas 2D 入口。
+// 赛博无人机穿城：双场景 Canvas 2D 入口。
 //   - Feed 页（scenes/feed.js）和详情页（scenes/detail.js）是同一个互动内容实例，共用画布和计分
 //   - Feed 首屏上报后预加载详情分包，切到详情才挂载正式航线
 //   - 生命周期只用 dy.onLifecycleChange：注册时同步拿到当前场景，之后切页、切后台、回前台都走它；还没收到场景（null）时按 Feed 处理
 //   - 布局统一走 dy.watchSafeArea()：同步拿到初值并在安全区/避让区变化时重排；没有快照时用对称保守留边
 //   - 同步初始化时先拿 dy.deferFeedReady() 的 ready，首个场景画出来、点按接好后调用它，标记 SDK 首屏就绪
 //   - Feed 自绘入口由场景负责；此处只向宿主发出进入详情请求。
-// 通过全局 dy 使用已接入的能力（接口见 .dy/dy.d.ts）；文字绘制在画布上，中文字体随包提供（fonts/）。
+// 通过全局 dy 使用已接入的能力（接口见 .dy/dy.d.ts）；文字用系统字体绘制在画布上。
 
 import { createBestScore } from './cloud-progress.js';
-import { prepareArt, play, silence } from './media.js';
+import { play, silence } from './media.js';
 import { pointerToCanvasUV } from './pointer-coordinates.js';
 import { centeredBand, isPointInteractive, placeCenteredHitbox, resolveSafeRegions, safeBox } from './safe-layout.js';
 import { createScene as createFeedScene } from './scenes/feed.js';
 
 const ready = dy.deferFeedReady();
 const requestDetail = () => dy.enterDetail();
+const localPreview = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 
-const TITLE = '云朵邮差';
+const TITLE = '赛博无人机穿城';
 const W = 720;
 const H = 1560;
 const MIN_HIT = 88;
@@ -182,14 +183,14 @@ function render() {
     active.render(ctx);
   } else {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#63c4ee';
+    ctx.fillStyle = '#06030f';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
   if (wanted !== 'detail' || activeName === wanted || !box) return;
   app.applyDesignTransform(ctx);
-  ctx.fillStyle = '#101218';
+  ctx.fillStyle = '#0a0f24';
   ctx.fillRect(box.left, box.bottom - MIN_HIT, box.right - box.left, MIN_HIT);
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = '#9fe8ff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '28px ' + font;
@@ -288,7 +289,7 @@ let enteringDetail = false;
 ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(function (type) {
   canvas.addEventListener(type, function (e) {
     const point = pointerToDesign(e);
-    if (paused || !point || !prepared) return;
+    if (paused || !point) return;
     if (type === 'pointerdown') play('breeze');
     if (loadFailed && wanted === 'detail' && box && type === 'pointerup' &&
         point.x >= box.left && point.x <= box.right && point.y >= box.bottom - MIN_HIT && point.y <= box.bottom) {
@@ -299,7 +300,7 @@ let enteringDetail = false;
       const action = active.onPointer(type, point, e);
       if (activeName === 'feed' && action === 'enter-detail' && requestDetail && !enteringDetail) {
         enteringDetail = true;
-        requestDetail().catch(function (err) {
+        Promise.resolve(localPreview ? switchScene('detail') : requestDetail()).catch(function (err) {
           console.warn('[scene] 进入详情失败', err);
         }).finally(function () {
           enteringDetail = false;
@@ -320,7 +321,7 @@ function scheduleFrame() {
 }
 
 function invalidate() {
-  if (prepared) scheduleFrame();
+  scheduleFrame();
 }
 
 function frame(now) {
@@ -335,23 +336,7 @@ function frame(now) {
   if (animating && frameId === null) frameId = requestAnimationFrame(frame);
 }
 
-async function loadFont() {
-  const path = 'fonts/NotoSansSC-Subset.ttf';
-  let family = typeof dy.loadFont === 'function' ? dy.loadFont(path) : null;
-  if (!family && typeof FontFace === 'function' && document.fonts) {
-    const face = await new FontFace('GameFont', 'url(' + path + ')').load();
-    document.fonts.add(face);
-    family = face.family;
-  }
-  if (family) {
-    font = JSON.stringify(family) + ', sans-serif';
-    invalidate();
-  }
-}
-
-// 首屏要等到插画和输入都可用才通知宿主。加载期间的切页以最后一次
-// 生命周期事件为准；异步完成时如果已切后台，等 show 再挂载。
-let prepared = false;
+// 画面全部程序化绘制，注册完安全区与生命周期即可挂载首屏。
 let latestScene = 'feed';
 if (typeof dy.setPreferredFramesPerSecond === 'function') dy.setPreferredFramesPerSecond(60);
 safeAreaSub = dy.watchSafeArea(function (next) {
@@ -374,16 +359,7 @@ dy.onLifecycleChange(function (state) {
   }
   if (state.type === 'show') void highScore.start();
   play('breeze');
-  if (!prepared) return;
   switchScene(latestScene);
   if (readyCalled && state.type === 'show') setTimeout(prefetchDetailIfFeed, 0);
   scheduleFrame();
-});
-
-Promise.all([
-  prepareArt(invalidate),
-  loadFont().catch(error => console.warn('[云朵邮差] 使用默认字体', error)),
-]).catch(error => console.warn('[云朵邮差] 部分素材不可用', error)).then(() => {
-  prepared = true;
-  if (!paused) switchScene(latestScene);
 });

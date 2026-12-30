@@ -1,0 +1,6 @@
+{
+  "name": "cloud-post-dev",
+  "private": true,
+  "type": "module",
+  "description": "仅用于本地 node --test 把 .js 识别为 ESM；不是抖音小站工程的一部分"
+}
